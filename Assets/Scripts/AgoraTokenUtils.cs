@@ -1,5 +1,7 @@
 using System;
 
+using Newtonsoft.Json;
+
 using UnityEngine;
 
 using UnityWebSocket;
@@ -8,12 +10,11 @@ using Utils;
 
 public class AgoraTokenUtils : Singleton<AgoraTokenUtils>
 {
-    private const string TOKEN_TIPS = "token";
-
     WebSocket _client;
     string _url = "ws://127.0.0.1:23575";
 
     public Action<string> UpdateToken;
+    public Action<string> EchoTest;
 
     protected override void OnInit()
     {
@@ -34,14 +35,22 @@ public class AgoraTokenUtils : Singleton<AgoraTokenUtils>
     private void OnMessage(object sender, MessageEventArgs e)
     {
         Debug.Log(e.Data);
-        string rsp = e.Data;
-        string[] args = rsp.Split('@');
-        if (args[0] == TOKEN_TIPS)
-        {
-            UpdateToken?.Invoke(args[1]);
-        }
+        var rsp = JsonConvert.DeserializeObject<AgoraTokenRsp>(e.Data);
 
+        switch (rsp.cmd)
+        {
+            case AgoraCmd.BuildToken2Uid:
+                UpdateToken?.Invoke(rsp.token);
+                break;
+            case AgoraCmd.BuildToken2Account:
+                UpdateToken?.Invoke(rsp.token);
+                break;
+            case AgoraCmd.EchoTest:
+                EchoTest?.Invoke(rsp.token);
+                return;
+        }
     }
+
 
     private void OnOpen(object sender, OpenEventArgs e)
     {
@@ -76,11 +85,22 @@ public class AgoraTokenUtils : Singleton<AgoraTokenUtils>
 
     public void SendAgoraTokenRequest(uint uid)
     {
-        string req = $"{uid}=*";
+        AgoraTokenReq req = new AgoraTokenReq();
+        req.cmd = AgoraCmd.BuildToken2Uid;
+        req.uid = uid;
         if (_client.ReadyState != WebSocketState.Open)
         {
             Reconnection();
         }
-        _client.SendAsync(req);
+        string json = JsonConvert.SerializeObject(req);
+        _client.SendAsync(json);
+    }
+
+    public void SendAgoraEchoTest()
+    {
+        AgoraTokenReq req = new AgoraTokenReq();
+        req.cmd = AgoraCmd.EchoTest;
+        string json = JsonConvert.SerializeObject(req);
+        _client.SendAsync(json);
     }
 }

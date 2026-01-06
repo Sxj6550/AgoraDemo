@@ -28,8 +28,10 @@ public class AgoraManager : Singleton<AgoraManager>
     {
         AgoraTokenUtils.Instance.Init();
         AgoraTokenUtils.Instance.UpdateToken += RenewOrJoinToken;
+        AgoraTokenUtils.Instance.EchoTest += OnEchoTest;
         InitRtcEngine();
     }
+
 
     private void InitRtcEngine()
     {
@@ -45,7 +47,8 @@ public class AgoraManager : Singleton<AgoraManager>
         RtcEngine.InitEventHandler(handler);
 
         RtcEngine.EnableAudio();
-        Debug.LogWarning("AgoraManager.InitRtcEngine");
+        RtcEngine.EnableLocalAudio(false);
+        Debug.Log("AgoraManager.InitRtcEngine");
     }
 
     public void Dispose()
@@ -128,6 +131,30 @@ public class AgoraManager : Singleton<AgoraManager>
     public void AdjustUserPlaybackSignalVolume(uint uid, int volume)
     {
         RtcEngine.AdjustUserPlaybackSignalVolume(uid, volume);
+    }
+
+    public void StartEchoTest()
+    {
+        AgoraTokenUtils.Instance.SendAgoraEchoTest();
+    }
+
+    private void OnEchoTest(string token)
+    {
+        EchoTestConfiguration cfg = new EchoTestConfiguration()
+        {
+            token = token,
+            channelId = "echo_test_channel",
+            enableAudio = true,
+            enableVideo = false,
+            intervalInSeconds = 2,
+        };
+        int res = RtcEngine.StartEchoTest(cfg);
+        Debug.Log(res);
+    }
+
+    public int StopEchoTest()
+    {
+        return RtcEngine.StopEchoTest();
     }
 
     internal class UserAudioEventHandler : IRtcEngineEventHandler

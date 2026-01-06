@@ -41,7 +41,7 @@ public class PlayAudioFile : MonoBehaviour
         RtcEngine.InitEventHandler(handler);
 
         RtcEngine.EnableAudio();
-        Debug.LogWarning("AgoraManager.InitRtcEngine");
+        Debug.Log("AgoraManager.InitRtcEngine");
     }
 
     private void Update()
